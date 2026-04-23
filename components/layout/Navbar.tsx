@@ -170,13 +170,16 @@ export function Navbar() {
 
             {/* Mobile menu */}
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-              <SheetTrigger>
-                <button
-                  className="lg:hidden p-2 hover:bg-muted rounded-lg transition-colors"
-                  aria-label="Menu"
-                >
-                  <Menu className="w-5 h-5 text-[#1a1a2e]" />
-                </button>
+              <SheetTrigger
+                render={(props: React.HTMLAttributes<HTMLButtonElement>) => (
+                  <button
+                    {...props}
+                    className="lg:hidden p-2 hover:bg-muted rounded-lg transition-colors"
+                    aria-label="Menu"
+                  />
+                )}
+              >
+                <Menu className="w-5 h-5 text-[#1a1a2e]" />
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px]">
                 <div className="flex flex-col gap-6 mt-6">
