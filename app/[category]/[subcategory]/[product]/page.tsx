@@ -32,18 +32,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { category, subcategory, product: productSlug } = await params
   const supabase = await createClient()
 
-  const { data: product } = await supabase
+  // Fetch product with separate queries instead of nested joins (RLS-friendly)
+  const { data: product, error: productError } = await supabase
     .from("products")
-    .select(`
-      *,
-      subcategory:subcategories(*, category:categories(slug, name)),
-      variants(*)
-    `)
+    .select("*")
     .eq("slug", productSlug)
     .eq("is_active", true)
     .single()
 
-  if (!product) notFound()
+  if (!product || productError) notFound()
+
+  // Fetch variants
+  const { data: variants } = await supabase
+    .from("product_variants")
+    .select("*")
+    .eq("product_id", product.id)
+
+  // Fetch subcategory
+  const { data: subcat } = await supabase
+    .from("subcategories")
+    .select("*, category:categories(slug, name)")
+    .eq("id", product.subcategory_id)
+    .single()
+
+  // Build product with relations
+  const fullProduct = { ...product, variants: variants || [], subcategory: subcat }
 
   const { data: siteContentArr } = await supabase
     .from("site_content")
@@ -71,17 +84,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <nav className="flex items-center gap-2 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-amber">Home</Link>
             <ChevronRight className="w-4 h-4" />
-            <Link href={`/${category}`} className="hover:text-amber">{product.subcategory?.category?.name}</Link>
+            <Link href={`/${category}`} className="hover:text-amber">{fullProduct.subcategory?.category?.name || category}</Link>
             <ChevronRight className="w-4 h-4" />
-            <Link href={`/${category}/${subcategory}`} className="hover:text-amber">{product.subcategory?.name}</Link>
+            <Link href={`/${category}/${subcategory}`} className="hover:text-amber">{fullProduct.subcategory?.name || subcategory}</Link>
             <ChevronRight className="w-4 h-4" />
-            <span className="text-foreground">{product.name}</span>
+            <span className="text-foreground">{fullProduct.name}</span>
           </nav>
         </div>
       </div>
 
       <ProductDetailClient
-        product={product}
+        product={fullProduct}
         waNumber={waNumber}
         deliveryInfo={deliveryInfo}
         gstNote={gstNote}

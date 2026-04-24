@@ -3,8 +3,16 @@
 import Link from "next/link"
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { Menu, X, Search, User, ChevronDown, Phone } from "lucide-react"
+import { Menu, X, Search, User, ChevronDown, Phone, LogOut, LayoutDashboard } from "lucide-react"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface Category {
   id: string
@@ -26,6 +34,9 @@ export function Navbar() {
   const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null)
   const [isScrolled, setIsScrolled] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const supabase = createClient()
 
   useEffect(() => {
@@ -40,7 +51,25 @@ export function Navbar() {
         setCategories(data)
       }
     }
+
+    async function fetchUser() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        setUser(user)
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .maybeSingle()
+        if (profile?.role === "admin") {
+          setIsAdmin(true)
+        }
+      }
+      setIsLoading(false)
+    }
+
     fetchCategories()
+    fetchUser()
 
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20)
@@ -160,13 +189,69 @@ export function Navbar() {
               <Search className="w-5 h-5 text-[#1a1a2e]" />
             </button>
 
-            <Link
-              href="/account"
-              className="p-2 hover:bg-muted rounded-lg transition-colors"
-              aria-label="Account"
-            >
-              <User className="w-5 h-5 text-[#1a1a2e]" />
-            </Link>
+            {/* User Account / Login */}
+            {!isLoading && (
+              user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="p-2 hover:bg-muted rounded-lg transition-colors flex items-center gap-2">
+                    <div className="w-8 h-8 bg-[#1a1a2e] rounded-full flex items-center justify-center">
+                      <span className="text-white text-sm font-medium">
+                        {user.email?.charAt(0).toUpperCase() || 'U'}
+                      </span>
+                    </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-medium">{user.email}</p>
+                      {isAdmin && (
+                        <p className="text-xs text-amber">Admin User</p>
+                      )}
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                      <Link href="/account" className="flex items-center gap-2 w-full">
+                        <User className="w-4 h-4" />
+                        My Account
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Link href="/account/orders" className="flex items-center gap-2 w-full">
+                        <Phone className="w-4 h-4" />
+                        My Orders
+                      </Link>
+                    </DropdownMenuItem>
+                    {isAdmin && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem>
+                          <Link href="/admin" className="flex items-center gap-2 text-amber w-full">
+                            <LayoutDashboard className="w-4 h-4" />
+                            Admin Panel
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        await supabase.auth.signOut()
+                        window.location.href = "/"
+                      }}
+                      className="flex items-center gap-2 text-red-600 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Link href="/login">
+                  <Button variant="outline" size="sm" className="hidden sm:flex">
+                    Login
+                  </Button>
+                </Link>
+              )
+            )}
 
             {/* Mobile menu */}
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>

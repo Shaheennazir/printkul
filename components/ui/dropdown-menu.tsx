@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
@@ -14,8 +15,20 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
-  return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
+function DropdownMenuTrigger({
+  children,
+  ...props
+}: MenuPrimitive.Trigger.Props) {
+  // Unwrap Button if passed as child to avoid nested <button> elements
+  const child = React.isValidElement(children)
+    ? (children.type === Button ? (children.props as React.ComponentProps<typeof Button>).children : children)
+    : children
+
+  return (
+    <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props}>
+      {child}
+    </MenuPrimitive.Trigger>
+  )
 }
 
 function DropdownMenuContent({
